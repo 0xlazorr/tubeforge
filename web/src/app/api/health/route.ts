@@ -1,16 +1,22 @@
-import { execSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { NextResponse } from "next/server";
+import { authorizeApiRequest } from "@/lib/security";
 
 function hasBinary(cmd: string): boolean {
-  try {
-    execSync(`command -v ${cmd}`, { stdio: "ignore" });
-    return true;
-  } catch {
+  if (!/^[a-zA-Z0-9._/-]+$/.test(cmd)) {
     return false;
   }
+  const result = spawnSync("which", [cmd], {
+    stdio: "ignore",
+    shell: false,
+  });
+  return result.status === 0;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = authorizeApiRequest(request);
+  if (denied) return denied;
+
   return NextResponse.json({
     ok: true,
     integrations: {

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { isValidJobId } from "@/lib/security";
 import type { PipelineStage, StageState, VideoJob } from "@/types/job";
 
 const DEFAULT_STAGES: Record<PipelineStage, StageState> = {
@@ -44,11 +45,15 @@ export function generateJobId(topic: string): string {
 }
 
 export function getJobFilePath(jobId: string): string {
-  const safeId = jobId.replace(/[^a-zA-Z0-9_-]/g, "");
-  if (!safeId || safeId !== jobId) {
+  if (!isValidJobId(jobId)) {
     throw new Error("Invalid job ID");
   }
-  return path.join(getJobsDir(), safeId, "job.json");
+  const root = path.resolve(getJobsDir());
+  const targetDir = path.resolve(root, jobId);
+  if (path.dirname(targetDir) !== root) {
+    throw new Error("Invalid job path");
+  }
+  return path.join(targetDir, "job.json");
 }
 
 export function listJobs(): VideoJob[] {

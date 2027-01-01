@@ -247,9 +247,13 @@ def resolve_jobs_dir(jobs_dir: str | Path | None = None) -> Path:
 
 
 def job_dir_for(job_id: str, jobs_dir: str | Path | None = None) -> Path:
-    if not re.fullmatch(r"[a-zA-Z0-9_-]+", job_id):
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", job_id):
         raise ValueError(f"Invalid job ID: {job_id!r}")
-    return resolve_jobs_dir(jobs_dir) / job_id
+    root = resolve_jobs_dir(jobs_dir)
+    target = (root / job_id).resolve()
+    if target.parent != root:
+        raise ValueError(f"Path containment violation for job ID: {job_id!r}")
+    return target
 
 
 def save_job(job: VideoJob, jobs_dir: str | Path | None = None) -> Path:

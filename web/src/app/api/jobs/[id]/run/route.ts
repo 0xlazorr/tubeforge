@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runPipelineStage } from "@/lib/runner";
+import { authorizeApiRequest, isValidJobId } from "@/lib/security";
 import { getJob } from "@/lib/store";
 
 const ALLOWED_STAGES = new Set([
@@ -18,7 +19,14 @@ interface RouteContext {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  const denied = authorizeApiRequest(request);
+  if (denied) return denied;
+
   const { id } = await context.params;
+  if (!isValidJobId(id)) {
+    return NextResponse.json({ error: "Invalid job ID" }, { status: 400 });
+  }
+
   const existing = getJob(id);
   if (!existing) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
@@ -45,8 +53,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (result.exitCode !== 0) {
     return NextResponse.json(
       {
-        error: result.stderr.trim() || "Pipeline stage failed",
-        stdout: result.stdout,
+        error: "Pipeline stage failed. Check job logs for details.",
         job: refreshed,
       },
       { status: 500 }
@@ -56,7 +63,6 @@ export async function POST(request: Request, context: RouteContext) {
   return NextResponse.json({
     ok: true,
     stage,
-    stdout: result.stdout,
     job: refreshed,
   });
 }

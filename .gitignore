@@ -18,8 +18,9 @@ build/
 client_secret*.json
 token.json
 
-# Generated Job Artifacts & Media
+# Generated Job Artifacts, Private Projects & Media
 /jobs/
+/projects/
 *.mp4
 *.mov
 *.wav

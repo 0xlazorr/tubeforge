@@ -10,12 +10,14 @@ from tubeforge.models import (
     PIPELINE_STAGES,
     PublishConfig,
     VideoJob,
+    job_dir_for,
     list_jobs,
     load_job,
     make_job_id,
     save_job,
 )
 from tubeforge.orchestrator import execute_stage, run_job_by_id
+from tubeforge.rules import audit_job, init_production_logs
 
 
 def cmd_doctor(_args: argparse.Namespace) -> int:
@@ -129,6 +131,29 @@ def cmd_upload(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_audit(args: argparse.Namespace) -> int:
+    job = load_job(args.job_id, args.jobs_dir)
+    report = audit_job(job)
+    print(json.dumps(report, indent=2))
+    return 0 if report["passed"] else 1
+
+
+def cmd_init_logs(args: argparse.Namespace) -> int:
+    jdir = job_dir_for(args.job_id, args.jobs_dir)
+    created = init_production_logs(jdir / "logs")
+    print(
+        json.dumps(
+            {
+                "jobId": args.job_id,
+                "logsDir": str(jdir / "logs"),
+                "created": [p.name for p in created],
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tubeforge",
@@ -170,6 +195,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_up.add_argument("--live", action="store_true")
     p_up.add_argument("--jobs-dir", default=None)
     p_up.set_defaults(func=cmd_upload)
+
+    p_audit = sub.add_parser("audit", help="Run IP originality, privacy leak, and pacing rules audit")
+    p_audit.add_argument("job_id")
+    p_audit.add_argument("--jobs-dir", default=None)
+    p_audit.set_defaults(func=cmd_audit)
+
+    p_logs = sub.add_parser("init-logs", help="Initialize standard production/continuity/sound/credits/rights CSV logs")
+    p_logs.add_argument("job_id")
+    p_logs.add_argument("--jobs-dir", default=None)
+    p_logs.set_defaults(func=cmd_init_logs)
 
     return parser
 

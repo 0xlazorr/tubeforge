@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
 from tubeforge.models import VideoJob, utc_now_iso
+from tubeforge.rules import audit_job
+
+ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$")
 
 
 def build_youtube_metadata(job: VideoJob) -> dict[str, Any]:
@@ -19,9 +23,13 @@ def build_youtube_metadata(job: VideoJob) -> dict[str, Any]:
         "selfDeclaredMadeForKids": bool(job.publish.made_for_kids),
     }
     if job.publish.publish_at:
+        if not ISO_UTC_RE.fullmatch(job.publish.publish_at.strip()):
+            raise ValueError(
+                "publishAt must be a valid ISO-8601 timestamp (e.g. 2027-02-01T15:00:00Z)."
+            )
         # YouTube requires privacyStatus="private" when scheduling publishAt
         status["privacyStatus"] = "private"
-        status["publishAt"] = job.publish.publish_at
+        status["publishAt"] = job.publish.publish_at.strip()
 
     return {
         "snippet": {
@@ -39,12 +47,20 @@ def upload_to_youtube(job: VideoJob, job_dir: Path, live: bool = False) -> Path:
     out_dir = job_dir / "output"
     out_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = out_dir / "youtube_upload_receipt.json"
+    audit_report = audit_job(job)
     body = build_youtube_metadata(job)
 
     client_id = os.environ.get("YOUTUBE_CLIENT_ID")
     client_secret = os.environ.get("YOUTUBE_CLIENT_SECRET")
     refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN")
     video_path = Path(job.outputs.video_path or "")
+
+    if live and not audit_report["passed"]:
+        raise RuntimeError(
+            "Live YouTube upload blocked by TubeForge compliance audit "
+            f"(IP Gate: {audit_report['ipGate']}, Privacy Gate: {audit_report['privacyGate']}). "
+            "Run `tubeforge audit <job_id>` and resolve all violations first."
+        )
 
     if not live or not (client_id and client_secret and refresh_token):
         reason = (
@@ -56,8 +72,9 @@ def upload_to_youtube(job: VideoJob, job_dir: Path, live: bool = False) -> Path:
             "mode": "dry_run",
             "reason": reason,
             "timestamp": utc_now_iso(),
-            "videoFile": str(video_path) if video_path.name else None,
-            "thumbnailFile": job.outputs.thumbnail_path,
+            "complianceAudit": audit_report,
+            "videoFile": video_path.name if video_path.name else None,
+            "thumbnailFile": Path(job.outputs.thumbnail_path).name if job.outputs.thumbnail_path else None,
             "requestBody": body,
         }
         receipt_path.write_text(json.dumps(receipt, indent=2), encoding="utf-8")

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 import os
 import urllib.parse
@@ -7,6 +8,9 @@ import urllib.request
 from pathlib import Path
 
 from tubeforge.models import VideoJob
+
+ALLOWED_MEDIA_HOST_SUFFIXES = ("pexels.com", "vimeo.com", "vimeocdn.com")
+MAX_MEDIA_DOWNLOAD_BYTES = 100 * 1024 * 1024  # 100 MB safety cap
 
 PALETTES = [
     ("#0f172a", "#1e3a8a", "#38bdf8"),
@@ -20,8 +24,8 @@ PALETTES = [
 
 def _write_procedural_card(beat_idx: int, heading: str, query: str, width: int, height: int, out_svg: Path) -> Path:
     bg1, bg2, accent = PALETTES[(beat_idx - 1) % len(PALETTES)]
-    safe_head = heading.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    safe_query = query.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    safe_head = html.escape(heading, quote=True)
+    safe_query = html.escape(query, quote=True)
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
   <defs>
     <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -56,11 +60,21 @@ def _download_pexels_clip(query: str, orientation: str, out_mp4: Path, api_key: 
         mp4_files = [f for f in files if f.get("file_type") == "video/mp4" and f.get("link")]
         if not mp4_files:
             return False
-        # Pick HD clip closest to 1280-1920px wide
+        # Pick HD clip closest to 1280-1920px wide and enforce HTTPS + trusted host (SSRF protection)
         mp4_files.sort(key=lambda f: abs(int(f.get("width") or 1280) - 1280))
-        dl_req = urllib.request.Request(mp4_files[0]["link"], headers={"User-Agent": "TubeForge/1.0"})
+        dl_url = str(mp4_files[0]["link"])
+        parsed_url = urllib.parse.urlparse(dl_url)
+        host = (parsed_url.hostname or "").lower()
+        if parsed_url.scheme != "https" or not any(
+            host == suffix or host.endswith(f".{suffix}") for suffix in ALLOWED_MEDIA_HOST_SUFFIXES
+        ):
+            return False
+        dl_req = urllib.request.Request(dl_url, headers={"User-Agent": "TubeForge/1.0"})
         with urllib.request.urlopen(dl_req, timeout=30) as dl_resp:
-            out_mp4.write_bytes(dl_resp.read())
+            data = dl_resp.read(MAX_MEDIA_DOWNLOAD_BYTES + 1)
+            if len(data) > MAX_MEDIA_DOWNLOAD_BYTES:
+                return False
+            out_mp4.write_bytes(data)
         return out_mp4.exists() and out_mp4.stat().st_size > 1024
     except Exception:
         return False

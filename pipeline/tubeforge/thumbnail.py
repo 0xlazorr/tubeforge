@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
 from tubeforge.models import VideoJob
@@ -29,11 +30,11 @@ def generate_thumbnail(job: VideoJob, job_dir: Path) -> Path:
     lines = _wrap_headline(headline)
 
     svg_path = thumb_dir / "thumbnail.svg"
-    safe_niche = job.niche.upper().replace("&", "&amp;").replace("<", "&lt;")
+    safe_niche = html.escape(job.niche.upper()[:20], quote=True)
     tspan_xml = []
     start_y = 285 if len(lines) == 3 else 335
     for idx, line in enumerate(lines):
-        safe_line = line.replace("&", "&amp;").replace("<", "&lt;")
+        safe_line = html.escape(line, quote=True)
         fill = "#facc15" if idx == len(lines) - 1 else "#ffffff"
         tspan_xml.append(
             f'<text x="86" y="{start_y + idx * 124}" fill="{fill}" font-family="Arial Black, Impact, sans-serif" font-size="108" font-weight="900">{safe_line}</text>'
@@ -51,7 +52,7 @@ def generate_thumbnail(job: VideoJob, job_dir: Path) -> Path:
   <circle cx="1060" cy="180" r="240" fill="#ef4444" opacity="0.22"/>
   <circle cx="1020" cy="560" r="190" fill="#06b6d4" opacity="0.18"/>
   <rect x="86" y="92" width="320" height="48" rx="10" fill="#ef4444"/>
-  <text x="108" y="125" fill="#ffffff" font-family="Arial, sans-serif" font-size="26" font-weight="700">{safe_niche[:20]}</text>
+  <text x="108" y="125" fill="#ffffff" font-family="Arial, sans-serif" font-size="26" font-weight="700">{safe_niche}</text>
   {"".join(tspan_xml)}
   <rect x="0" y="698" width="1280" height="22" fill="#facc15"/>
 </svg>

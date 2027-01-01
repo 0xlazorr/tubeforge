@@ -33,7 +33,15 @@ Topic / Niche Prompt
 - **Stock B-Roll + FFmpeg Video Assembler:** Searches Pexels for HD/4K stock clips per scene beat and assembles smooth `1920x1080` (16:9) or `1080x1920` (9:16 Shorts) H.264/AAC MP4s with Ken Burns motion and burned-in captions.
 - **Automated Thumbnail Generator:** Generates bold `1280x720` high-contrast thumbnails (SVG + PNG via Pillow when available) tailored to the video hook.
 - **YouTube Data API v3 Uploader & Scheduler:** Supports OAuth2 resumable video uploads, scheduled `publishAt` timestamps, privacy controls (`private`, `unlisted`, `public`), custom thumbnail uploads, and safe `--dry-run` validation.
+- **Production Rules, IP Originality & Privacy Guard:** Built-in compliance engine (`tubeforge audit`) enforcing original IP/brand safety, zero-PII/secret leak checks before upload, 2-strike shot lifecycle rules, and standardized CSV production logs (`production.csv`, `continuity.csv`, `sound.csv`, `credits.csv`, `rights.csv`).
 - **Full-Stack Web Dashboard + CLI:** Manage your content calendar, edit scripts/beats, inspect live stage progress, and trigger pipeline runs from either the browser or terminal.
+
+## Production Rules & Security Docs
+
+- [Master Production Rulebook](docs/PRODUCTION_RULES.md) — Production order, runtime caps, Shot Lifecycle FSM, 2-Strike cap, Tier 0 static budget rules, and CSV log schemas
+- [Automation & Hybrid Pipeline Playbook](docs/AUTOMATION_PLAYBOOK.md) — Stage gates, stills-first flow, FFmpeg handoffs, and local/cloud hybrid workflows
+- [Character Consistency, IP Originality & Video Craft Standards](docs/CHARACTER_AND_VIDEO_STANDARDS.md) — Priority 1 IP & Brand Originality Gate, 7-view character sheets, video defect repairs, and cut-matching audits
+- [Security & Privacy Policy](SECURITY.md) — Localhost binding, optional bearer token auth, CSRF/CSP headers, path containment, and zero-PII enforcement
 
 ---
 
@@ -101,6 +109,8 @@ cd web && npm run typecheck && npm run build
 | `tubeforge run <job_id> [--stage all\|script\|voice\|captions\|media\|video\|thumbnail\|upload]` | Run one or all pipeline stages for a job |
 | `tubeforge list` | List all jobs with current pipeline status and output paths |
 | `tubeforge upload <job_id> [--privacy private\|unlisted\|public] [--publish-at ISO8601] [--live]` | Upload (or dry-run) a rendered video to YouTube |
+| `tubeforge audit <job_id>` | Audit a job for IP/brand originality, privacy/PII leaks, and pacing compliance |
+| `tubeforge init-logs <job_id>` | Initialize standard `production`, `continuity`, `sound`, `credits`, and `rights` CSV logs |
 
 ---
 
@@ -108,16 +118,18 @@ cd web && npm run typecheck && npm run build
 
 ```text
 tubeforge/
+├── docs/                 # Production rulebook, automation playbook & character/video standards
 ├── web/                  # Next.js 15 App Router + TypeScript + Tailwind CSS dashboard
 ├── pipeline/             # Python media, TTS, caption, FFmpeg, thumbnail & YouTube API engine
-│   ├── tubeforge/        # Core package + CLI (`tubeforge`)
-│   └── tests/            # Unit & integration test suite
-├── .github/workflows/    # Automated CI for both Next.js (Node 22) and Python (3.11)
-├── docker-compose.yml    # Containerized local deployment
+│   ├── tubeforge/        # Core package, compliance rules engine + CLI (`tubeforge`)
+│   └── tests/            # Unit, integration, rules & security test suite
+├── .github/workflows/    # Automated CI for Python, Next.js, and privacy/secret scanning
+├── SECURITY.md           # Security & privacy policy
+├── docker-compose.yml    # Hardened localhost-only containerized local deployment
 ├── Makefile              # Common developer shortcuts
 └── .env.example          # Environment variable template
 ```
 
 ## License
 
-MIT © 2027 0xlazorr (`0xlazorr`)
+MIT © 2027 TubeForge Contributors
