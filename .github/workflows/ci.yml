@@ -1,4 +1,4 @@
-name: TubeForge CI
+name: TubeForge Skills CI
 
 on:
   push:
@@ -7,13 +7,35 @@ on:
     branches: [main]
 
 jobs:
+  validate-skills-and-tests:
+    name: Validate Skills & Audit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate all SKILL.md files (frontmatter, links, IP & privacy)
+        run: python3 scripts/tubeforge_audit.py validate-skills skills
+
+      - name: Run audit and security unit tests
+        run: PYTHONPATH=scripts python3 -m unittest discover -s scripts -v
+
+      - name: Smoke test project scaffolder and compliance auditor
+        run: |
+          python3 scripts/tubeforge_audit.py init-project ci-demo --out /tmp/tf-projects
+          python3 scripts/tubeforge_audit.py audit /tmp/tf-projects/ci-demo
+
   security-and-privacy:
     name: Security & Privacy Leak Scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Scan tracked files for personal paths, secrets, and .env leaks
+      - name: Scan tracked files for personal paths, emails, secrets, and .env leaks
         run: |
           python3 - <<'PY'
           import re
@@ -24,17 +46,14 @@ jobs:
           tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
           errors = []
 
-          # Forbidden files
           for rel in tracked:
               name = Path(rel).name
-              if name == ".env" or name.startswith(".env.local") or name.startswith("client_secret"):
+              if name == ".env" or name.startswith(".env.") or name.startswith("client_secret"):
                   errors.append(f"Forbidden secret file tracked: {rel}")
 
-          # Patterns that must never appear in repository files (excluding regex definitions in rules/security tests)
           allow_pattern_defs = {
-              "pipeline/tubeforge/rules.py",
-              "web/src/lib/security.ts",
-              "pipeline/tests/test_pipeline.py",
+              "scripts/tubeforge_audit.py",
+              "scripts/test_tubeforge_audit.py",
               ".github/workflows/ci.yml",
           }
           checks = [
@@ -59,7 +78,6 @@ jobs:
               for label, rx in checks:
                   for m in rx.finditer(content):
                       val = m.group(0)
-                      # Allow generic doc placeholders like /Users/... or /home/...
                       if val in ("/Users/...", "/home/..."):
                           continue
                       errors.append(f"{rel}: detected {label} ({val})")
@@ -71,53 +89,3 @@ jobs:
               sys.exit(1)
           print(f"Privacy & secret scan passed cleanly across {len(tracked)} tracked files.")
           PY
-
-  python-pipeline:
-    name: Python Pipeline & CLI Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install package in editable mode
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ./pipeline
-
-      - name: Run unit, rules, and security tests
-        run: python -m unittest discover -s pipeline/tests -v
-
-      - name: Smoke test CLI doctor, demo job, audit, and CSV logs
-        run: |
-          tubeforge doctor
-          tubeforge create "CI Verification Video" --format shorts --run-all --jobs-dir /tmp/tubeforge-ci-jobs
-          JOB_ID=$(python3 -c 'import json, pathlib; p = next(pathlib.Path("/tmp/tubeforge-ci-jobs").glob("*/job.json")); print(json.loads(p.read_text())["id"])')
-          tubeforge audit "$JOB_ID" --jobs-dir /tmp/tubeforge-ci-jobs
-          tubeforge init-logs "$JOB_ID" --jobs-dir /tmp/tubeforge-ci-jobs
-
-  web-dashboard:
-    name: Next.js Typecheck & Build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: TypeScript typecheck
-        run: npm run typecheck
-
-      - name: Next.js production build
-        run: npm run build

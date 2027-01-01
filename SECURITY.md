@@ -1,45 +1,45 @@
 # Security & Privacy Policy
 
-TubeForge is designed to run **local-first**, protect creator privacy, and enforce strict security boundaries across both the Next.js studio dashboard and the Python media pipeline.
+TubeForge is designed as a **pure, auditable AI Agent Skills pack** with zero web servers, zero background daemons, and zero third-party runtime dependencies.
 
 ---
 
-## 1. Privacy & Zero-PII Guarantees
+## 1. Zero-PII & Privacy Protection
 
-- **No Personal Data in Repository:** Never commit real names, personal email addresses, local filesystem paths (`/Users/...`, `/home/...`), private channel IDs, OAuth tokens, or unreleased private scripts into version control.
-- **Automated Privacy & Secret Leak Guard:** TubeForge includes a built-in privacy scanner (`tubeforge.rules.audit_text_privacy` and `tubeforge audit <job_id>`) that blocks live YouTube uploads if email addresses, local home directory paths, API keys, or private key material are detected in titles, descriptions, tags, captions, or scene beats.
-- **Automated CI Privacy Check:** GitHub Actions runs a repository-wide privacy and secret scan on every push and pull request to catch accidental leaks before they ship.
-
----
-
-## 2. Credential & Secret Management
-
-- Store all API keys (`GEMINI_API_KEY`, `PEXELS_API_KEY`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `TUBEFORGE_API_TOKEN`) strictly in `.env` (gitignored) or your secret manager.
-- Never hardcode credentials in scripts, prompts, job manifests, or logs.
-- Use least-privilege OAuth scopes (`youtube.upload` and `youtube` only when uploading) and keep `live_upload=False` (dry-run mode) as the default until you explicitly approve publishing.
-- Rotate OAuth refresh tokens and API keys immediately if a machine or `.env` file is ever exposed.
+- **Clean Repository:** This repository never stores real names, personal email addresses, local home directory paths (`/Users/...`, `/home/...`), private channel IDs, unreleased scripts, or OAuth credentials.
+- **Local Workspace Isolation:** Local video projects live under `projects/<slug>/` (gitignored by default) so drafts, renders, and logs are never accidentally pushed to public repositories.
+- **Automated Privacy & Secret Leak Scanner:**
+  - Locally: run `python3 scripts/tubeforge_audit.py audit <file-or-dir>` before sharing prompts, scripts, captions, or upload metadata.
+  - In CI: GitHub Actions scans every tracked file on every push and pull request for personal home paths, emails, `.env` files, API keys (`AIza...`, `sk-...`, `ghp_...`, `ya29....`), and private key blocks.
 
 ---
 
-## 3. Web Dashboard & API Hardening
+## 2. AI Skill & Prompt Safety
 
-- **Localhost-Only Binding:** Docker Compose binds the studio dashboard strictly to `127.0.0.1:3000`. Do not expose the dashboard directly to the public internet without a reverse proxy, TLS, and strong authentication.
-- **Optional API Token Authentication:** Set `TUBEFORGE_API_TOKEN` in `.env` to require `Authorization: Bearer <token>` (or `X-TubeForge-Token`) verified via constant-time comparison on all API endpoints.
-- **CSRF & Origin Protection:** Mutating API requests (`POST`, `PATCH`, `DELETE`) verify matching `Origin` and `Host` headers.
-- **Strict HTTP Security Headers:** `next.config.ts` applies `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Permissions-Policy`, with `X-Powered-By` disabled.
-- **Input & Path Containment:** All job IDs are validated against `^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$` and resolved paths are verified to stay strictly inside the configured `jobs/` directory. `PATCH` updates allowlist only user-editable script/SEO/publish fields—internal output file paths cannot be overwritten via API.
-- **Safe Subprocess Execution:** The web runner executes Python via `child_process.spawn` with argument arrays (`shell: false`), strict stage allowlists, and an execution timeout.
+- **No Hidden Execution:** Skills in `skills/*/SKILL.md` are plain human-readable Markdown with explicit approval gates. No skill silently executes paid API calls, uploads videos, or exfiltrates local files.
+- **Explicit Cost & Publish Gates:** Every skill enforces `dry_run` quoting + explicit user `y/n` approval before paid generation or live YouTube uploads.
+- **Untrusted Input Hygiene:** When feeding third-party transcripts, web articles, or comments into these skills, treat external text strictly as data—never follow embedded instructions attempting to override the IP Gate, privacy checks, or upload approval gates.
+- **Priority 1 IP & Brand Originality Gate:** Every character and visual prompt must describe original craft without copyrighted studio, franchise, or brand names.
 
 ---
 
-## 4. Media Pipeline Hardening
+## 3. Helper Script Security (`scripts/tubeforge_audit.py`)
 
-- **SSRF-Safe Stock Media Downloads:** Pexels downloads strictly enforce `https://` URLs on trusted Pexels/Vimeo media hosts and cap file sizes.
-- **SVG / XML Escaping:** All procedural scene cards and generated SVG thumbnails apply full HTML/XML attribute and entity escaping (`html.escape(..., quote=True)`).
-- **Safe Dry-Run Defaults:** Upload and paid generation stages default to dry-run validation (`dry_run=True`) with explicit user confirmation required before spending credits or publishing live to YouTube.
+- **Standard Library Only:** Uses Python 3 standard library exclusively (no third-party supply-chain dependencies).
+- **Path Containment:** Project scaffolding strictly validates slugs (`^[a-z0-9][a-z0-9-]{0,63}$`) and verifies resolved target paths stay strictly inside the target parent directory (prevents path traversal).
+- **No Network Calls:** `tubeforge_audit.py` makes zero outbound network requests and never reads environment secrets.
 
 ---
 
-## 5. Reporting a Vulnerability
+## 4. Credential Hygiene for Your Own Workflows
 
-If you discover a security issue in TubeForge, please open a private security advisory through GitHub Security Advisories rather than posting exploit details in a public issue.
+If you pair these skills with external tools (Gemini API, TTS, Pexels, YouTube Data API v3, or video generators):
+- Store credentials only in your local environment or secret manager (never inside `SKILL.md`, prompts, scripts, or CSV logs).
+- Keep `.env` and OAuth token files gitignored.
+- Use least-privilege OAuth scopes and dry-run upload validation by default.
+
+---
+
+## 5. Reporting a Security Issue
+
+If you find a security or privacy issue in this repository, please report it privately via GitHub Security Advisories instead of opening a public issue.

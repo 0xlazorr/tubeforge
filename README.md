@@ -1,133 +1,110 @@
-# TubeForge — End-to-End YouTube Automation Studio
+# TubeForge — AI Agent Skills for YouTube Automation
 
-**TubeForge** is a full-stack faceless YouTube video automation studio combining a **Next.js + TypeScript web dashboard**, a **Python media & publishing pipeline**, and a **CLI orchestrator**.
+**TubeForge** is a lightweight, security-hardened pack of **portable AI Agent Skills**, production rulebooks, and a zero-dependency audit script for end-to-end YouTube video production and animation workflows.
 
-Go from a single topic prompt to a rendered 16:9 YouTube video (or 9:16 Short) with AI scriptwriting, SEO metadata, studio voiceover, synced SRT/ASS subtitles, B-roll assembly, high-CTR thumbnail, and scheduled YouTube Data API v3 upload.
-
----
-
-## Architecture
-
-```text
-Topic / Niche Prompt
-        │
-        ▼
-┌──────────────────────────────┐     shared jobs/<id>/job.json     ┌────────────────────────────────┐
-│   Next.js 15 Web Studio      │ ◄───────────────────────────────► │   Python Pipeline & CLI        │
-│   (web/ — TypeScript + TW)   │                                   │   (pipeline/tubeforge/)        │
-│ • Create & edit video jobs   │                                   │ 1. script_gen.py (Gemini/Local)│
-│ • Edit beats, SEO & chapters │                                   │ 2. tts.py (Gemini 3.8 TTS/mac) │
-│ • Trigger render stages      │                                   │ 3. captions.py (SRT + ASS)     │
-│ • Schedule YouTube uploads   │                                   │ 4. media.py (Pexels B-roll)    │
-└──────────────────────────────┘                                   │ 5. video.py (FFmpeg 16:9/9:16) │
-                                                                   │ 6. thumbnail.py (1280x720)     │
-                                                                   │ 7. youtube.py (Data API v3)    │
-                                                                   └────────────────────────────────┘
-```
-
-## Key Features
-
-- **AI Script, Beat Sheet & SEO Generator:** Uses Google Gemini (`gemini-helium` via the modern `@google/genai` / `google-genai` Interactions API) to generate retention-structured scripts, scene-by-scene visual search queries, high-CTR title variants, descriptions, tags, and YouTube timestamps—with an instant offline fallback for testing without API keys.
-- **Multi-Backend Voiceover (TTS):** Supports **Gemini 3.8 Flash TTS** (`gemini-3.8-flash-tts`) with turn-level `speech_metadata` style control, native macOS `say` voice synthesis, and a deterministic offline WAV fallback.
-- **Synced Captions & Chapters:** Automatically measures actual WAV clip durations to emit frame-accurate `.srt` subtitles, styled `.ass` captions (for crisp burned-in Shorts/long-form text), and formatted YouTube chapter markers.
-- **Stock B-Roll + FFmpeg Video Assembler:** Searches Pexels for HD/4K stock clips per scene beat and assembles smooth `1920x1080` (16:9) or `1080x1920` (9:16 Shorts) H.264/AAC MP4s with Ken Burns motion and burned-in captions.
-- **Automated Thumbnail Generator:** Generates bold `1280x720` high-contrast thumbnails (SVG + PNG via Pillow when available) tailored to the video hook.
-- **YouTube Data API v3 Uploader & Scheduler:** Supports OAuth2 resumable video uploads, scheduled `publishAt` timestamps, privacy controls (`private`, `unlisted`, `public`), custom thumbnail uploads, and safe `--dry-run` validation.
-- **Production Rules, IP Originality & Privacy Guard:** Built-in compliance engine (`tubeforge audit`) enforcing original IP/brand safety, zero-PII/secret leak checks before upload, 2-strike shot lifecycle rules, and standardized CSV production logs (`production.csv`, `continuity.csv`, `sound.csv`, `credits.csv`, `rights.csv`).
-- **Full-Stack Web Dashboard + CLI:** Manage your content calendar, edit scripts/beats, inspect live stage progress, and trigger pipeline runs from either the browser or terminal.
-
-## Production Rules & Security Docs
-
-- [Master Production Rulebook](docs/PRODUCTION_RULES.md) — Production order, runtime caps, Shot Lifecycle FSM, 2-Strike cap, Tier 0 static budget rules, and CSV log schemas
-- [Automation & Hybrid Pipeline Playbook](docs/AUTOMATION_PLAYBOOK.md) — Stage gates, stills-first flow, FFmpeg handoffs, and local/cloud hybrid workflows
-- [Character Consistency, IP Originality & Video Craft Standards](docs/CHARACTER_AND_VIDEO_STANDARDS.md) — Priority 1 IP & Brand Originality Gate, 7-view character sheets, video defect repairs, and cut-matching audits
-- [Security & Privacy Policy](SECURITY.md) — Localhost binding, optional bearer token auth, CSRF/CSP headers, path containment, and zero-PII enforcement
+No website. No server. No bloat. Drop these skills straight into **Antigravity**, **Claude Code**, **Gemini CLI**, **Codex**, **Cursor**, or any AI workflow to enforce disciplined scripts, IP-safe character consistency, clean motion prompting, cut-matching audits, budget gates, and zero-PII publishing hygiene.
 
 ---
 
-## Quick Start
+## Included Skills (`skills/`)
 
-### 1. Clone & Configure Environment
-
-```bash
-git clone https://github.com/0xlazorr/tubeforge.git
-cd tubeforge
-cp .env.example .env
-```
-
-Fill in whichever integrations you want to enable in `.env` (none are required to run offline demos and tests):
-- `GEMINI_API_KEY` — enables `gemini-helium` scripting/SEO and `gemini-3.8-flash-tts` voiceovers
-- `PEXELS_API_KEY` — enables automatic HD stock B-roll downloads
-- `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` — enables YouTube Data API v3 uploads
-
-### 2. Run the Python CLI Pipeline
-
-```bash
-cd pipeline
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-
-# Check installed dependencies & API readiness
-tubeforge doctor
-
-# Create a new YouTube video job and run the full pipeline (dry-run upload)
-tubeforge create "5 Hidden AI Workflows Saving Creators 10 Hours a Week" \
-  --niche "AI & Productivity" \
-  --format long \
-  --run-all
-```
-
-### 3. Run the Next.js Web Dashboard
-
-```bash
-cd web
-npm install
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) to launch the **TubeForge Studio** dashboard.
-
-### 4. Run Tests
-
-```bash
-# Python pipeline & CLI test suite
-python3 -m unittest discover -s pipeline/tests -v
-
-# Next.js typecheck & production build
-cd web && npm run typecheck && npm run build
-```
-
----
-
-## CLI Reference
-
-| Command | Description |
+| Skill | Purpose |
 | :--- | :--- |
-| `tubeforge doctor` | Inspect Python, FFmpeg, Pillow, and API key readiness |
-| `tubeforge create "<topic>" [--format long\|shorts] [--run-all]` | Create a new video job and optionally execute all stages |
-| `tubeforge run <job_id> [--stage all\|script\|voice\|captions\|media\|video\|thumbnail\|upload]` | Run one or all pipeline stages for a job |
-| `tubeforge list` | List all jobs with current pipeline status and output paths |
-| `tubeforge upload <job_id> [--privacy private\|unlisted\|public] [--publish-at ISO8601] [--live]` | Upload (or dry-run) a rendered video to YouTube |
-| `tubeforge audit <job_id>` | Audit a job for IP/brand originality, privacy/PII leaks, and pacing compliance |
-| `tubeforge init-logs <job_id>` | Initialize standard `production`, `continuity`, `sound`, `credits`, and `rights` CSV logs |
+| [youtube-production-rules](skills/youtube-production-rules/SKILL.md) | Master production order, runtime caps (`< 20 min` / `<= 60s` Shorts), Shot Lifecycle FSM, 2-Strike cap, Tier 0 static budget rule (30%), dry-run cost gates, and 5 standard CSV log schemas |
+| [youtube-script-and-seo](skills/youtube-script-and-seo/SKILL.md) | Staged screenwriting (Concept -> Story Bible -> Value-Shift Scene Plan -> Partitioned Script -> 30s POC), 10-point `ScriptCheck` audit, high-CTR titles, chapters, descriptions & tags |
+| [youtube-character-consistency](skills/youtube-character-consistency/SKILL.md) | Priority 1 **IP & Brand Originality Gate**, original 2D/3D anime & family-animation modes, Locked Character Sheet, 7-view separated character pack, 6-panel continuity deck & [Character Prompt Kit](skills/youtube-character-consistency/references/character-prompt-kit.md) |
+| [youtube-video-motion-craft](skills/youtube-video-motion-craft/SKILL.md) | Single-beat image-to-video motion rules, 12 defect repairs, 2-Strike fallback, 8-point cut-matching handoff audit, FFmpeg last-frame chaining & Theme/World Bible lock |
+| [youtube-automation-pipeline](skills/youtube-automation-pipeline/SKILL.md) | Audio-first TTS synthesis, frame-synced `.srt`/`.ass` captions, stock B-roll rights logging, FFmpeg 16:9 & 9:16 assembly, thumbnail specs, privacy/IP audit & YouTube Data API v3 upload hygiene |
+
+Also included at the repository root:
+- [AGENTS.md](AGENTS.md) — Compact always-on studio rulebook, Shot Lifecycle FSM, and skill router
+- [GEMINI.md](GEMINI.md) — CLI & hybrid cloud/local automation trigger playbook
+- [SECURITY.md](SECURITY.md) — Security, privacy, prompt-injection, and zero-PII policy
+- [scripts/tubeforge_audit.py](scripts/tubeforge_audit.py) — Zero-dependency Python 3 CLI for IP/privacy auditing, project workspace scaffolding, and `SKILL.md` validation
 
 ---
 
-## Project Structure
+## Quick Install Into Your AI Platform
+
+### Option 1: Agent Skills CLI (Cross-Platform)
+```bash
+npx skills add 0xlazorr/tubeforge
+```
+
+### Option 2: Antigravity / Gemini CLI
+```bash
+# Project-scoped (inside your video workspace)
+git clone https://github.com/0xlazorr/tubeforge.git /tmp/tubeforge
+mkdir -p .agents/skills
+cp -R /tmp/tubeforge/skills/* .agents/skills/
+cp /tmp/tubeforge/AGENTS.md /tmp/tubeforge/GEMINI.md .
+```
+
+Or install globally across all workspaces:
+```bash
+mkdir -p ~/.gemini/config/skills
+cp -R /tmp/tubeforge/skills/* ~/.gemini/config/skills/
+```
+
+### Option 3: Claude Code
+```bash
+mkdir -p .claude/skills
+cp -R /tmp/tubeforge/skills/* .claude/skills/
+```
+
+### Option 4: Cursor / Codex / ChatGPT / Any AI Tool
+Clone the repository and point your agent or custom instructions to [AGENTS.md](AGENTS.md) plus any `skills/<name>/SKILL.md` file needed for your current production stage.
+
+---
+
+## Using the Built-In Security & Compliance CLI
+
+No `pip install` or third-party dependencies required — runs on standard Python 3.9+:
+
+```bash
+# 1. Scaffold a new isolated, gitignored project workspace + all 5 CSV logs
+python3 scripts/tubeforge_audit.py init-project my-first-video
+
+# 2. Audit any script, prompt, caption file, or project folder for IP & privacy leaks
+python3 scripts/tubeforge_audit.py audit projects/my-first-video
+
+# 3. Validate all SKILL.md files (frontmatter, links, zero personal leaks)
+python3 scripts/tubeforge_audit.py validate-skills skills
+```
+
+---
+
+## Security & Privacy By Design
+
+- **Zero Personal Data:** Skills contain zero real names, emails, local paths, private project references, or embedded credentials.
+- **Automated Privacy & Secret Guard:** `tubeforge_audit.py` and GitHub Actions CI block personal home paths (`/Users/...`, `/home/...`), email addresses, API keys, OAuth tokens, and private keys.
+- **Priority 1 IP & Brand Originality Gate:** Flags copyrighted studio/franchise references in prompts and scripts before generation or publishing.
+- **No Hidden Execution:** Pure markdown skills + auditable stdlib-only Python helper scripts (zero third-party runtime dependencies).
+
+See [SECURITY.md](SECURITY.md) for full details.
+
+---
+
+## Repository Layout
 
 ```text
 tubeforge/
-├── docs/                 # Production rulebook, automation playbook & character/video standards
-├── web/                  # Next.js 15 App Router + TypeScript + Tailwind CSS dashboard
-├── pipeline/             # Python media, TTS, caption, FFmpeg, thumbnail & YouTube API engine
-│   ├── tubeforge/        # Core package, compliance rules engine + CLI (`tubeforge`)
-│   └── tests/            # Unit, integration, rules & security test suite
-├── .github/workflows/    # Automated CI for Python, Next.js, and privacy/secret scanning
-├── SECURITY.md           # Security & privacy policy
-├── docker-compose.yml    # Hardened localhost-only containerized local deployment
-├── Makefile              # Common developer shortcuts
-└── .env.example          # Environment variable template
+├── AGENTS.md                                      # Always-on rulebook, Shot FSM & skill router
+├── GEMINI.md                                      # CLI & hybrid automation trigger playbook
+├── SECURITY.md                                    # Security, privacy & zero-PII policy
+├── skills/
+│   ├── README.md                                  # Skill catalog & installation guide
+│   ├── youtube-production-rules/SKILL.md
+│   ├── youtube-script-and-seo/SKILL.md
+│   ├── youtube-character-consistency/
+│   │   ├── SKILL.md
+│   │   └── references/character-prompt-kit.md
+│   ├── youtube-video-motion-craft/SKILL.md
+│   └── youtube-automation-pipeline/SKILL.md
+├── scripts/
+│   ├── tubeforge_audit.py                         # Zero-dependency IP/privacy auditor & scaffolder
+│   └── test_tubeforge_audit.py                    # Automated unit & security test suite
+└── .github/workflows/ci.yml                       # Automated skill validation, tests & leak scan
 ```
 
 ## License

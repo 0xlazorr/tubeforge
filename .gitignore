@@ -1,29 +1,22 @@
-# Dependencies
-node_modules/
-web/node_modules/
-web/.next/
-web/out/
-pipeline/.venv/
-.venv/
-__pycache__/
-*.py[cod]
-*.egg-info/
-dist/
-build/
-
-# Environment & Secrets
-.env
-.env.local
-.env.*.local
-client_secret*.json
-token.json
-
-# Generated Job Artifacts, Private Projects & Media
-/jobs/
+# Local Production Workspaces & Private Media
 /projects/
+/jobs/
 *.mp4
 *.mov
+*.mkv
 *.wav
 *.mp3
 *.aiff
+*.flac
+
+# Secrets & Credentials
+.env
+.env.*
+client_secret*.json
+token.json
+
+# Python & OS Cache
+__pycache__/
+*.py[cod]
+.venv/
 .DS_Store
