@@ -1,0 +1,14 @@
+services:
+  web:
+    image: node:22-alpine
+    working_dir: /app/web
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      TUBEFORGE_JOBS_DIR: /app/jobs
+      TUBEFORGE_PIPELINE_DIR: /app/pipeline
+    volumes:
+      - .:/app
+    command: sh -c "npm install && npm run dev"

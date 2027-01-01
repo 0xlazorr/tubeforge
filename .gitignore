@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+pipeline/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+client_secret*.json
+token.json
+
+# Generated Job Artifacts & Media
+/jobs/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.aiff
+.DS_Store
